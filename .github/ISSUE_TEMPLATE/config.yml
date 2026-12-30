@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/Master-Bruce-Wayne/Xpenzee/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
+  - name: Contributing Guide
+    url: https://github.com/Master-Bruce-Wayne/Xpenzee/blob/main/CONTRIBUTING.md
+    about: Setup instructions, coding guidelines, and PR workflow.

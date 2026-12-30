@@ -1,0 +1,57 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Xpenzee
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please **do not** include `.env` values, API keys, or database credentials.
+        For security vulnerabilities, use the **Security** tab instead of a public issue.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Frontend (React / Vite)
+        - Backend (Express / MongoDB)
+        - AI Features (Gemini)
+        - Auth / Sessions
+        - Setup / Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: What happened vs. what you expected to happen?
+      placeholder: When I delete an expense...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message / Screenshots
+      description: Paste any relevant console or server error (with secrets removed).
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "e.g., Windows 11, Node 20.x, MongoDB Atlas, Chrome 130"
+    validations:
+      required: true

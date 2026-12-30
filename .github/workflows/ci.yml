@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend Lint & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+  server:
+    name: Server Smoke Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify API routes load and protect private endpoints
+        run: |
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import app from "./src/app.js";
+
+            const server = app.listen(0, async () => {
+              const { port } = server.address();
+              const base = `http://127.0.0.1:${port}`;
+              try {
+                const health = await fetch(`${base}/api/health`);
+                assert.equal(health.status, 200);
+                const healthBody = await health.json();
+                assert.equal(healthBody.status, "ok");
+
+                for (const path of ["/api/auth/me", "/api/categories", "/api/expenses", "/api/ai/status"]) {
+                  const res = await fetch(`${base}${path}`);
+                  assert.equal(res.status, 401, `Expected 401 for ${path}, got ${res.status}`);
+                }
+
+                const missing = await fetch(`${base}/api/nonexistent`);
+                assert.equal(missing.status, 404);
+                console.log("Server smoke check passed.");
+              } finally {
+                server.close();
+              }
+            });
+          '
