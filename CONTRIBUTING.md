@@ -8,18 +8,6 @@ Please also read and follow our [Code of Conduct](./CODE_OF_CONDUCT.md) and [Sec
 
 ## Quick Local Setup
 
-### Prerequisites
-- **Git**
-- **Node.js 18+** (Node 20+ recommended)
-- **MongoDB** (choose any one):
-  - **Local MongoDB** running on `127.0.0.1:27017`
-  - **Docker:**
-    ```bash
-    docker run -d --name xpenzee-mongo -p 27017:27017 mongo:7
-    ```
-  - **MongoDB Atlas** free M0 cluster
-- *(Optional)* A **Google Gemini API key** from [Google AI Studio](https://aistudio.google.com/) if you are working on AI features. Without it, Xpenzee still runs cleanly with AI features disabled.
-
 ### 1. Fork & Clone
 ```bash
 git clone https://github.com/<your-username>/Xpenzee.git
@@ -27,64 +15,11 @@ cd Xpenzee
 git remote add upstream https://github.com/Master-Bruce-Wayne/Xpenzee.git
 ```
 
-### 2. Install Dependencies
-```bash
-npm run install:all
-```
+### 2. Install, configure and run
 
-### 3. Configure Environment Variables
-
-Copy `server/.env.example` to `server/.env`:
-- **macOS / Linux / Git Bash:**
-  ```bash
-  cp server/.env.example server/.env
-  ```
-- **Windows PowerShell:**
-  ```powershell
-  Copy-Item server\.env.example server\.env
-  ```
-
-Generate a random `JWT_SECRET`:
-```bash
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-```
-
-Update `server/.env`:
-```env
-PORT=5000
-NODE_ENV=development
-MONGO_URI=mongodb://127.0.0.1:27017/xpenzee
-JWT_SECRET=<paste-generated-secret>
-CLIENT_URL=http://localhost:5173
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.5-flash
-```
-
-> **Note:** Never commit `.env` files, API keys, or real database credentials. Contributors must use their own local/personal database and API keys.
-
-`frontend/.env` is optional during local development because Vite automatically proxies `/api` to `http://localhost:5000`.
-
-### 4. Start Both Servers
-Open two terminals from the repository root:
-
-```bash
-# Terminal 1 — Backend API (http://localhost:5000)
-npm run dev:server
-```
-
-```bash
-# Terminal 2 — Frontend App (http://localhost:5173)
-npm run dev:frontend
-```
-
-Verify the server is healthy by visiting `http://localhost:5000/api/health`. You should see:
-```json
-{ "status": "ok", "aiEnabled": false }
-```
-*(Shows `true` when `GEMINI_API_KEY` is configured.)*
+Follow the [README setup instructions](README.md#local-setup) from the dependency installation step. Use a personal database and the generated local JWT secret. If you test Gemini, enter your own key in the app. A shared provider key is never required.
 
 ---
-
 ## Contribution Workflow
 
 1. **Find or open an issue** first for non-trivial changes so we can align on the approach. Look for issues labeled `good first issue` or `help wanted` to get started quickly.
@@ -126,11 +61,8 @@ Verify the server is healthy by visiting `http://localhost:5000/api/health`. You
 
 ## Good Areas to Contribute
 
-- Edit existing expenses and categories from the UI (`PUT` endpoints are already wired on the backend!)
-- Dark-themed Recharts styling & switching `LineChart` to a `BarChart` or date-based trend chart
-- Filtering, search, and CSV export on the expense history table
-- Automated tests (Vitest / React Testing Library for frontend, Supertest for backend)
-- Month selector on Dashboard & Categories pages
-- Accessibility & mobile responsiveness improvements
+- CSV exports for filtered expense history
+- API integration tests and accessibility checks
+- More tests for date boundaries and budget calculations
 
 Thank you for helping make **Xpenzee** better!

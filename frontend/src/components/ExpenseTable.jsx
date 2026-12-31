@@ -1,76 +1,43 @@
-import { FiTrash2 } from "react-icons/fi";
+import { useState } from "react";
+import { LuPencil, LuTrash2 } from "react-icons/lu";
+import { dayLabel, money } from "../finance";
+import CategoryIcon from "./CategoryIcon";
+import ConfirmDelete from "./ConfirmDelete";
+import { Dialog } from "./Shared";
+import ExpenseForm from "./ExpenseForm";
 
-function formatDate(date) {
-  if (!date) return "—";
-  const d = new Date(date);
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+export default function ExpenseTable({ rows }) {
+  const [deleting, setDeleting] = useState(null);
+  const [editing, setEditing] = useState(null);
+  return <>
+    <table className="entries">
+      <thead><tr>
+        <th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th aria-label="Actions" />
+      </tr></thead>
+      <tbody>{rows.map((entry) => <tr key={entry.id}>
+        <td><div className="row">
+          <CategoryIcon name={entry.category} />
+          <div>{entry.description || entry.category}
+            <small>{entry.category} · {dayLabel(entry.date)}</small>
+          </div>
+        </div></td>
+        <td>{entry.category}</td>
+        <td>{dayLabel(entry.date)}</td>
+        <td>{money(entry.amount)}</td>
+        <td><div className="row">
+          <button className="icon" aria-label={"Edit " + (entry.description || entry.category)} onClick={() => setEditing(entry)}><LuPencil /></button>
+          <button className="icon trash" aria-label={"Delete " + (entry.description || entry.category)} onClick={() => setDeleting(entry)}><LuTrash2 /></button>
+        </div></td>
+      </tr>)}</tbody>
+    </table>
+    {deleting && <ConfirmDelete entry={deleting} close={() => setDeleting(null)} />}
+    {editing && <EditExpense entry={editing} close={() => setEditing(null)} />}
+  </>;
 }
 
-const ExpenseTable = ({ data, onDelete }) => {
-  const total = data.reduce((acc, e) => acc + Number(e.amount), 0);
-
-  return (
-    <div className="bg-gray-900 border border-gray-800 shadow-lg rounded-xl overflow-hidden w-full">
-      <div className="overflow-x-auto">
-        <table className="min-w-full">
-          <thead>
-            <tr className="bg-gray-800 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              <th className="px-4 py-3">#</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Description</th>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3">Amount</th>
-              {onDelete && <th className="px-4 py-3 text-center">Delete</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-800">
-            {data.map((expense, index) => (
-              <tr
-                key={expense.id}
-                className="text-sm text-gray-300 hover:bg-gray-800/50 transition"
-              >
-                <td className="px-4 py-3 text-gray-500">{index + 1}</td>
-                <td className="px-4 py-3 font-medium text-white">{expense.category}</td>
-                <td className="px-4 py-3 text-gray-400">{expense.description || "—"}</td>
-                <td className="px-4 py-3">{formatDate(expense.date)}</td>
-                <td className="px-4 py-3 font-semibold text-indigo-400">
-                  ₹{Number(expense.amount).toLocaleString("en-IN")}
-                </td>
-                {onDelete && (
-                  <td className="px-4 py-3 text-center">
-                    <button
-                      onClick={() => onDelete(expense)}
-                      className="text-red-400 hover:text-red-300 transition p-1 rounded hover:bg-red-400/10"
-                      title="Delete expense"
-                    >
-                      <FiTrash2 className="text-base" />
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="bg-gray-800/60 text-sm font-semibold text-white">
-              <td colSpan={4} className="px-4 py-3 text-right text-gray-400">
-                Total
-              </td>
-              <td className="px-4 py-3 text-indigo-300 font-bold">
-                ₹{total.toLocaleString("en-IN")}
-              </td>
-              {onDelete && <td />}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </div>
-  );
-};
-
-export default ExpenseTable;
+function EditExpense({ entry, close }) {
+  const [busy, setBusy] = useState(false);
+  return <Dialog title="Edit expense" close={close} busy={busy}>
+    <ExpenseForm entry={entry} close={close} onBusy={setBusy} />
+  </Dialog>;
+}

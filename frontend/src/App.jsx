@@ -1,107 +1,99 @@
-import { useEffect } from "react";
-import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-
-// API
-import api from "./api/client.js";
-
-// Redux
-import { setUser, clearUser } from "./redux/userSlice.js";
-
-// Components
-import Sidebar from "./components/SideBar";
-
-// Pages
+import api from "./api/client";
+import { demoUser, isDemo, previewData } from "./api/demo";
+import { clearUser, setUser } from "./redux/userSlice";
+import { loaded } from "./redux/store";
+import Navigation from "./components/Navigation";
+import GeminiProvider from "./components/GeminiProvider";
 import Expenses from "./pages/Expenses";
-import Dashboard from "./pages/Dashboard";
-import AddNew from "./pages/AddNew";
 import Categories from "./pages/Categories";
+import AddNew from "./pages/AddNew";
 import Login from "./pages/Login";
-import SignUp from "./pages/Signup";
+import Signup from "./pages/Signup";
 
-// ── Protected Route ──────────────────────────────────────────────────────────
-function ProtectedRoute({ children }) {
-  const { user, authLoading } = useSelector((state) => state.user);
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 
-  if (authLoading) return null;
-  if (!user) return <Navigate to="/login" replace />;
-  return children;
+function Loading() {
+  return <div role="status" className="empty"><span className="spinner" />Loading Xpenzee…</div>;
 }
 
-// ── App Layout ───────────────────────────────────────────────────────────────
-function AppLayout() {
+function Workspace() {
   const dispatch = useDispatch();
-  const { authLoading } = useSelector((state) => state.user);
-  const location = useLocation();
-  const authRoutes = ["/login", "/signup"];
+  const ready = useSelector((state) => state.ledger.ready);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  // Verify existing HTTP-only JWT session cookie once on mount.
   useEffect(() => {
-    let isMounted = true;
-
-    async function checkSession() {
-      try {
-        const { data } = await api.get("/auth/me");
-        if (isMounted && data?.user) {
-          dispatch(setUser(data.user));
-        } else if (isMounted) {
-          dispatch(clearUser());
-        }
-      } catch {
-        if (isMounted) {
-          dispatch(clearUser());
-        }
-      }
+    if (isDemo) {
+      dispatch(loaded(previewData()));
+      return;
     }
+    const controller = new AbortController();
+    const config = { signal: controller.signal };
+    Promise.all([
+      api.get("/categories", config),
+      api.get("/expenses", config),
+    ]).then(([categories, expenses]) => {
+      if (!controller.signal.aborted) dispatch(loaded({
+        categories: categories.data.categories,
+        expenses: expenses.data.expenses,
+      }));
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      if (error.response?.status === 401) dispatch(clearUser());
+      else setFailed(true);
+    });
+    return () => controller.abort();
+  }, [dispatch, attempt]);
 
-    checkSession();
-    return () => {
-      isMounted = false;
-    };
+  return <>
+    <Navigation />
+    <main className="wrap workspace">
+      {failed ? <div className="empty" role="alert">
+        <h2>Couldn’t load your account</h2>
+        <button className="btn" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>Try again</button>
+      </div> : !ready ? <Loading /> :
+        <Routes>
+          <Route path="/" element={<Suspense fallback={<Loading />}><Dashboard /></Suspense>} />
+          <Route path="/expense" element={<Expenses />} />
+          <Route path="/expense/add" element={<AddNew />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>}
+    </main>
+  </>;
+}
+
+function Session() {
+  const { user, authLoading } = useSelector((s) => s.user);
+  const dispatch = useDispatch();
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    if (isDemo) {
+      dispatch(setUser(demoUser));
+      return;
+    }
+    const controller = new AbortController();
+    api.get("/auth/me", { signal: controller.signal }).then(({ data }) => {
+      if (!controller.signal.aborted) dispatch(setUser(data.user));
+    }).catch(() => {
+      if (!controller.signal.aborted) dispatch(clearUser());
+    });
+    return () => controller.abort();
   }, [dispatch]);
 
-  if (authLoading) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-gray-950">
-        <div className="flex flex-col items-center gap-4">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
-          <p className="text-sm text-gray-400 tracking-widest uppercase">Loading…</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (authRoutes.includes(location.pathname)) {
-    return (
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<SignUp />} />
-      </Routes>
-    );
-  }
-
-  return (
-    <div className="flex h-screen w-screen overflow-hidden">
-      <Sidebar />
-      <div className="flex-grow ml-64 h-screen overflow-y-auto">
-        <Routes>
-          <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-          <Route path="/expense" element={<ProtectedRoute><Expenses /></ProtectedRoute>} />
-          <Route path="/expense/add" element={<ProtectedRoute><AddNew /></ProtectedRoute>} />
-          <Route path="/categories" element={<ProtectedRoute><Categories /></ProtectedRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </div>
-    </div>
-  );
+  if (authLoading) return <Loading />;
+  if (user) return <GeminiProvider key={user.uid}><Workspace /></GeminiProvider>;
+  return <Routes>
+    <Route path="/login" element={<Login />} />
+    <Route path="/signup" element={<Signup />} />
+    <Route path="*" element={<Navigate to="/login" replace />} />
+  </Routes>;
 }
 
-function App() {
-  return (
-    <Router>
-      <AppLayout />
-    </Router>
-  );
+export default function App() {
+  return <BrowserRouter basename={isDemo ? "/demo" : "/"}><Session /></BrowserRouter>;
 }
-
-export default App;

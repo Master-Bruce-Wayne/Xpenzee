@@ -17,10 +17,23 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # Environment variables (NEVER commit real secrets)
-.env
-**/.env
+.env*
+*.env
 *.local
-!**/.env.example
+!frontend/.env.example
+!server/.env.example
+
+# Local credentials and database files
+*.pem
+*.key
+*.p12
+*.pfx
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.bson
+*.wt
+/dump/
+/server/data/
 
 # Editor / OS files
 .vscode/*
@@ -36,3 +49,4 @@ lerna-debug.log*
 # Local tooling
 .agents
 skills-lock.json
+.impeccable/

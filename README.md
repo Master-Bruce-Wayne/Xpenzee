@@ -29,8 +29,8 @@
 
 Built with security and contributor friendliness in mind:
 - **No Firebase lock-in** — runs on standard **MongoDB + Express + React + Node.js**.
-- **AI is 100% optional** — leave `GEMINI_API_KEY` blank to run everything cleanly without an AI key.
-- **Keys stay server-side** — Gemini calls are proxied through `/api/ai/*` and never shipped to the browser.
+- **Gemini is optional.** Every user supplies their own key from the account menu. The app has no shared key.
+- **Keys are temporary.** Only explicit AI actions send the key to the API. Reload, sign out or disconnect to clear it.
 
 ---
 
@@ -40,7 +40,7 @@ Built with security and contributor friendliness in mind:
 flowchart LR
     U["Browser (React 19 + Vite)"] -->|"/api/* (HTTP-only JWT cookie)"| API["Express API Server"]
     API -->|"Mongoose ODM"| DB[("MongoDB")]
-    API -->|"Optional server-side key"| AI["Google Gemini API"]
+    API -->|"User-supplied key for this request"| AI["Google Gemini API"]
 ```
 
 ---
@@ -49,11 +49,12 @@ flowchart LR
 
 - **Authentication:** Signup, login, and logout using `bcryptjs` password hashing and HTTP-only JWT cookies.
 - **Categories & Monthly Budgets:** Create, rename/update, and delete categories with case-insensitive duplicate protection and live **current-month spend aggregation** in MongoDB.
-- **Expense Management:** Add, browse, and delete expenses formatted in INR (`₹`) with UTC-safe date handling.
-- **Visual Dashboard:** Interactive category distribution Pie Chart and spending trend Line Chart powered by Recharts.
+- **Expense Management:** Add, edit, search, filter, and delete expenses formatted in INR (`₹`) with UTC-safe date handling.
+- **Monthly Dashboard:** Compare spending with the previous month and recurring category budgets. Review daily or weekly trends and open filtered expense history from the category breakdown.
+- **Responsive interface:** Light and dark themes, compact mobile navigation, and accessible edit and delete dialogs.
 - **Optional Gemini AI (Server-Side):**
   - **AI Autofill** — converts plain-English sentences into structured expense fields and suggests/creates new categories.
-  - **Monthly Spending Insights** — concise month-over-month advisor summary computed from MongoDB transactions and cached per session.
+  - **Monthly Spending Insights** — choose a month with expenses and select **Generate insights**. Google receives the selected month, its spending by category and the comparison totals. Individual descriptions are excluded. Autofill sends the entered text and category names. Google API usage may incur charges.
 - **Hardened Backend:** `helmet` security headers, strict CORS allowlist, rate limiting on auth & AI routes, ObjectId validation, and per-user query isolation (`req.user._id`).
 
 ---
@@ -70,12 +71,12 @@ Xpenzee/
 ├── frontend/               # React 19 + Vite + Redux Toolkit + Tailwind CSS
 │   ├── src/
 │   │   ├── api/            # Axios client (withCredentials)
-│   │   ├── components/     # Sidebar, ExpenseTable, PieChart, LineChart
-│   │   ├── hooks/          # Data fetching & chart aggregation hooks
+│   │   ├── components/     # Navigation, forms, expense table, charts
+│   │   ├── hooks/          # Shared ledger operations
 │   │   ├── pages/          # Dashboard, Categories, AddNew, Expenses, Login, Signup
-│   │   └── redux/          # user, categories & expenses slices
+│   │   └── redux/          # User and ledger slices
 │   ├── .env.example
-│   └── vite.config.js      # Dev proxy: /api -> http://localhost:5000
+│   └── vite.config.js      # Dev proxy to http://127.0.0.1:5000
 ├── server/                 # Node.js + Express + MongoDB (Mongoose)
 │   ├── src/
 │   │   ├── config/         # MongoDB connection
@@ -94,68 +95,111 @@ Xpenzee/
 
 ---
 
-## Quick Setup Guide
+## Local setup
 
-### Prerequisites
-- **Git**
-- **Node.js 18+** (Node 20+ recommended)
-- **MongoDB** — pick whichever is easiest:
-  - **Local MongoDB** on `127.0.0.1:27017`
-  - **Docker:** `docker run -d --name xpenzee-mongo -p 27017:27017 mongo:7`
-  - **MongoDB Atlas** free M0 cluster
-- *(Optional)* A **Google Gemini API key** from [Google AI Studio](https://aistudio.google.com/)
+Use **Node.js 20 or newer**, npm and Git. For persistent accounts, choose a MongoDB instance in step 2. Gemini is optional.
 
-### 1. Clone & Install
+### 1. Clone and install
+
 ```bash
 git clone https://github.com/Master-Bruce-Wayne/Xpenzee.git
 cd Xpenzee
-npm run install:all
+npm --prefix server ci
+npm --prefix frontend ci
 ```
 
-### 2. Configure `server/.env`
+Run the remaining commands from the repository root. The two installs use the committed lockfiles. You can also run `npm run install:all` to install both sets of dependencies with `npm install`.
+
+**Just exploring?** Run `npm run dev:frontend` and open [the demo](http://localhost:5173/demo/). If Vite prints another address, append `/demo/` to it. The demo stores sample records in the current browser tab and works without MongoDB or an API key. Use **Reset demo** in the account menu to restore the samples. Demo entries stay separate from signed-in accounts.
+
+### 2. Choose a database
+
+- **Installed MongoDB** — Start the MongoDB service on your computer. The example configuration uses `mongodb://127.0.0.1:27017/xpenzee`. If your instance requires authentication, use its authenticated connection string.
+- **Docker** — For local development, run the command below once. It binds MongoDB to the loopback interface and stores records in a named volume. Use `docker start xpenzee-mongo` to restart the container later.
+- **MongoDB Atlas** — Create a database user with read/write access to `xpenzee`, allow your current IP and copy the driver connection string. Set the database name to `xpenzee` before the query string and supply the database user's credentials in your private configuration. Encode reserved characters in the username and password.
 
 ```bash
-# macOS / Linux / Git Bash
-cp server/.env.example server/.env
-```
-```powershell
-# Windows PowerShell
-Copy-Item server\.env.example server\.env
+docker run -d --name xpenzee-mongo -p 127.0.0.1:27017:27017 -v xpenzee-data:/data/db mongo:7
 ```
 
-Generate a strong `JWT_SECRET`:
-```bash
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-```
+### 3. Configure the API
 
-Edit `server/.env`:
-```env
-PORT=5000
-NODE_ENV=development
-MONGO_URI=mongodb://127.0.0.1:27017/xpenzee
-JWT_SECRET=<paste-generated-secret>
-CLIENT_URL=http://localhost:5173
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.5-flash
-```
-
-> **Frontend env?** Optional for local development—Vite automatically proxies `/api` to `http://localhost:5000`. If you change the backend port, copy `frontend/.env.example` to `frontend/.env` and update `VITE_API_URL`.
-
-### 3. Run Both Servers
-Open two terminals from the root directory:
+For a new checkout, run this command in PowerShell, Bash or macOS Terminal. It creates `server/.env` from [the example](server/.env.example), generates a random JWT signing secret without printing it and refuses to overwrite an existing file.
 
 ```bash
-# Terminal 1 — Backend API (http://localhost:5000)
-npm run dev:server
-```
-```bash
-# Terminal 2 — Frontend App (http://localhost:5173)
-npm run dev:frontend
+node -e "const fs=require('node:fs'); const key=require('node:crypto').randomBytes(64).toString('hex'); const template=fs.readFileSync('server/.env.example','utf8'); fs.writeFileSync('server/.env',template.replace(/^JWT_SECRET=.*$/m,'JWT_SECRET='+key),{flag:'wx',mode:0o600})"
 ```
 
-### 4. Verify It Works
-1. Open `http://localhost:5000/api/health` → `{ "status": "ok", "aiEnabled": false }` (`true` if `GEMINI_API_KEY` is set).
-2. Open `http://localhost:5173`, sign up, create a category, and add an expense!
+If you already have a working `server/.env`, keep it. Check these settings before starting the app.
+
+| Setting | Purpose |
+| --- | --- |
+| `MONGO_URI` | Connection string from step 2. Change it for Atlas or a custom local database. |
+| `JWT_SECRET` | Private, random signing secret. Keep it stable across restarts. Replacing it invalidates existing sessions. |
+| `PORT` | API port. The Vite proxy expects `5000`. |
+| `HOST` | Set to `127.0.0.1` to restrict the API to this computer. |
+| `CLIENT_URL` | Comma-separated frontend origins. The example allows both `http://127.0.0.1:5174` and `http://localhost:5173`. |
+| `NODE_ENV` | Use `development` for local HTTP. |
+| `GEMINI_MODEL` | Optional model name. Each account supplies its own API key in the app. |
+
+The frontend uses `/api` by default. Vite proxies requests to `http://127.0.0.1:5000`. If you use a different API address, set `VITE_API_URL` in `frontend/.env` to the full API base including `/api`. Keep the frontend and API on the same hostname for local cookie sessions. Never put credentials in a `VITE_*` variable.
+
+<details>
+<summary>Existing private local MongoDB installations</summary>
+
+Leave `LOCAL_MONGO_DIR` unset for the standard setup above. If you already have a provisioned private instance, set `LOCAL_MONGO_DIR` in `server/.env` to its folder outside the repository. That folder must contain `data/WiredTiger` and a private `server.env` with an authenticated loopback `MONGO_URI` including the port, plus `JWT_SECRET`. Remove duplicate values from `server/.env` because existing environment variables take precedence. Set `MONGOD_BIN` to the executable path if `mongod` is outside your PATH.
+
+The API reuses the running instance or starts it with authentication and writes `mongod.log` in that folder. The database process runs independently of Vite. This option does not create a database user or initialize an empty data directory.
+
+</details>
+
+### 4. Start the full app
+
+```bash
+npm run dev
+```
+
+Open [Xpenzee](http://127.0.0.1:5174/) and [check the API](http://127.0.0.1:5174/api/health). A connected installation returns the following response.
+
+```json
+{ "status": "ok", "database": "connected", "aiMode": "user-key" }
+```
+
+1. [Create an account](http://127.0.0.1:5174/signup) and set a monthly budget under **Categories**.
+2. Choose **Add expense**, enter an amount and save it.
+3. Check **Dashboard** and **Expenses**. Refresh or sign out and back in to verify persistence.
+
+Use Ctrl+C to stop the frontend and API. Run `npm run dev` again to restart them. For separate terminals, use `npm run dev:server` and `npm run dev:frontend` instead. The standalone frontend defaults to [localhost:5173](http://localhost:5173/).
+
+### 5. Optional Gemini features
+
+1. Create your own key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Sign in and choose **Add Gemini key** in the account menu. Select **Use key in this tab**.
+3. On a dashboard month with expenses, select **Generate insights**. Alternatively, use **Autofill** when adding an expense and review the fields before saving.
+4. Select **Manage Gemini key → Disconnect** to clear the key. Reloading or signing out also clears it.
+
+Xpenzee keeps the key in tab memory and sends it through the API only for an explicit AI action. It does not save the key to MongoDB or browser storage. Manual entry, budgets and charts work without it.
+
+### Verify your changes
+
+```bash
+npm run lint
+npm run build
+node --test frontend/tests/finance.test.js server/tests/gemini.test.js
+```
+
+The tests cover INR totals, calendar grouping and key isolation. The Gemini tests simulate provider responses and require no real credentials.
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Setup reports `EEXIST` | A local `server/.env` already exists. Review it instead of replacing its secrets. |
+| MongoDB connection refused | Start your service or container. Check the host, port, credentials and Atlas IP rules as applicable. |
+| Port 5174 is busy | Stop the previous frontend process or run the two services separately. |
+| Sign-in or API requests fail | Check the health endpoint, exact `CLIENT_URL` origin and proxy port. Restart the API after editing its environment. |
+| Dashboard shows sample entries | Leave `/demo/` and sign in at the app root. |
+| Insights are unavailable | Choose a month with expenses, enter your own key again after a reload and check model access and quota. |
 
 ---
 
@@ -164,11 +208,12 @@ npm run dev:frontend
 | Command | Description |
 | :--- | :--- |
 | `npm run install:all` | Install dependencies in both `server/` and `frontend/` |
+| `npm run dev` | Run both services with the UI at http://127.0.0.1:5174 |
 | `npm run dev:server` | Start Express API with `node --watch` |
 | `npm run dev:frontend` | Start Vite dev server on port `5173` |
 | `npm run lint` | Run ESLint on `frontend/` |
 | `npm run build` | Build production bundle in `frontend/dist/` |
-| `npm start` | Start Express API in production mode |
+| `npm start` | Start the Express API only, using the configured environment |
 
 ---
 
@@ -176,7 +221,7 @@ npm run dev:frontend
 
 | Group | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| Health | `GET` | `/api/health` | Public | Server & AI status |
+| Health | `GET` | `/api/health` | Public | Database connection and AI key mode |
 | Auth | `POST` | `/api/auth/signup` | Public | Register user & set session cookie |
 | Auth | `POST` | `/api/auth/login` | Public | Sign in & set session cookie |
 | Auth | `POST` | `/api/auth/logout` | Public | Clear session cookie |
@@ -189,7 +234,7 @@ npm run dev:frontend
 | Expenses | `POST` | `/api/expenses` | Required | Create expense |
 | Expenses | `PUT` | `/api/expenses/:id` | Required | Update expense |
 | Expenses | `DELETE` | `/api/expenses/:id` | Required | Delete expense |
-| AI | `GET` | `/api/ai/status` | Required | Check if Gemini AI is enabled |
+| AI | `GET` | `/api/ai/status` | Required | Check the personal key requirement |
 | AI | `POST` | `/api/ai/parse-expense` | Required | Parse natural language into expense fields |
 | AI | `POST` | `/api/ai/monthly-summary` | Required | Generate monthly spending insights |
 
@@ -198,19 +243,15 @@ npm run dev:frontend
 ## Security & Keys
 
 - **Never commit `.env` files or API keys.** Both `.env` and `**/.env` are ignored in `.gitignore`.
-- **Keep `GEMINI_API_KEY` server-only** in `server/.env`. Never expose it in `frontend/` via `VITE_*` variables.
+- AI POST requests require the user's `X-Gemini-API-Key` header. Keep it out of request logs, URLs, storage and environment files. Use HTTPS outside loopback.
 - Found a security issue? Please follow [SECURITY.md](./SECURITY.md) instead of opening a public issue.
 
 ---
 
 ## Roadmap / Good First Issues
 
-- [ ] UI modals to **edit** existing expenses & categories (backend `PUT` routes already exist)
-- [ ] Dark-mode styling for charts & date-based spending trend / bar chart
-- [ ] Search, category/date filters, and CSV export on History page
-- [ ] Month selector on Dashboard & Categories pages
-- [ ] Automated unit & API integration tests (Vitest, Supertest)
-- [ ] Improved mobile sidebar / responsive layout
+- [ ] CSV export for filtered expense history
+- [ ] API integration tests
 
 ---
 

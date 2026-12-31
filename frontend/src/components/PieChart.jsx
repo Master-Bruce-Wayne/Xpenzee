@@ -1,32 +1,45 @@
-import { PieChart, Pie, Tooltip, Cell, ResponsiveContainer } from "recharts";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { PieChart, Pie, Cell } from "recharts";
+import { breakdown, money, sum } from "../finance";
 
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#D7263D", "#8E44AD"];
+const colors = ["#ff79ae", "#b19afb", "#ffb162", "#6ccbc1", "#8aafff", "#d7d766"];
 
-const ExpensePieChart = ({ data }) => {
-  return (
-    <div className="bg-white shadow-lg rounded-2xl p-6 w-full max-w-3xl mx-auto mt-6">
-      <h2 className="text-xl font-semibold text-gray-800 text-center mb-4">Expense Distribution</h2>
-      <ResponsiveContainer width="100%" height={300}>
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="amount"
-            nameKey="category"
-            cx="50%"
-            cy="50%"
-            outerRadius={110}
-            innerRadius={50}
-            label
-          >
-            {data.map((_, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-            ))}
+export default function CategoryChart({ rows, month }) {
+  const [selected, setSelected] = useState(null);
+  const groups = breakdown(rows);
+  const total = sum(groups);
+  const shown = groups.length > 6
+    ? [...groups.slice(0, 5), { name: "Remaining categories", amount: sum(groups.slice(5)), combined: true }]
+    : groups;
+  const active = shown[selected];
+  return <section className="panel distribution">
+    <h2>Spending by category</h2>
+    <div className="distribution-body">
+      <div className="category-ring" aria-hidden="true">
+        <PieChart width={208} height={208}>
+          <Pie data={shown} dataKey="amount" startAngle={90} endAngle={-270}
+            innerRadius={73} outerRadius={100} stroke="none" cornerRadius={4}
+            paddingAngle={shown.length > 1 ? 2 : 0} isAnimationActive={false}
+            onMouseEnter={(_, index) => setSelected(index)} onMouseLeave={() => setSelected(null)}>
+            {shown.map((group, i) => <Cell key={i} fill={colors[i]} opacity={!active || selected === i ? 1 : 0.45} />)}
           </Pie>
-          <Tooltip contentStyle={{ backgroundColor: "#f9fafb", borderRadius: "8px" }} />
         </PieChart>
-      </ResponsiveContainer>
+        <div className="ring-label">
+          <strong>{active ? Math.round(active.amount / total * 100) + "%" : groups.length}</strong>
+          <span>{active ? active.name : groups.length === 1 ? "Category" : "Categories"}</span>
+        </div>
+      </div>
+      <div className="legend">
+        {shown.map((item, i) => <Link key={i}
+          to={"/expense?" + new URLSearchParams(item.combined ? { month, remaining: "1" } : { month, category: item.name })}
+          onMouseEnter={() => setSelected(i)} onMouseLeave={() => setSelected(null)}
+          onFocus={() => setSelected(i)} onBlur={() => setSelected(null)}>
+          <i style={{ background: colors[i] }} />
+          <span>{item.name}</span>
+          <b>{money(item.amount)}</b>
+        </Link>)}
+      </div>
     </div>
-  );
-};
-
-export default ExpensePieChart;
+  </section>;
+}

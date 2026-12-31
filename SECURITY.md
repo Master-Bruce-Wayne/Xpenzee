@@ -14,7 +14,7 @@ You can expect an initial acknowledgment as soon as possible, and we will coordi
 ## Security Expectations for Contributors
 
 - **Never commit secrets:** Do not commit `.env` files, API keys, JWT secrets, database URIs, or session cookies.
-- **Keep AI keys server-side:** `GEMINI_API_KEY` must only ever live in `server/.env` and be called through `/api/ai/*` routes—never exposed in `frontend/` via `VITE_*` variables.
+- **Personal Gemini keys** are entered in the app, kept in tab memory and sent only on explicit AI requests. Never persist them, expose them through build variables, configure a shared fallback or log the `X-Gemini-API-Key` header. Use HTTPS outside loopback.
 - **Strict data isolation:** Every category, expense, and AI endpoint on the server must remain scoped to `req.user._id`.
 - **Safe local development:** Use your own MongoDB database and (optional) Gemini key when developing or testing locally.
 

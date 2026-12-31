@@ -1,101 +1,63 @@
-import { useSelector, useDispatch } from "react-redux";
-import { Link } from "react-router-dom";
-import { toast } from "react-toastify";
-
-import api, { getApiErrorMessage } from "../api/client.js";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { LuSearch, LuReceiptText } from "react-icons/lu";
+import useLedger from "../hooks/useLedger";
+import { money, sum, monthLabel, today, breakdown, inMonth } from "../finance";
 import ExpenseTable from "../components/ExpenseTable";
-import useFetchExpenses from "../hooks/useFetchExpenses";
-import { updateCategorySpent } from "../redux/categoriesSlice.js";
-import { removeExpense } from "../redux/expenseSlice.js";
+import { PageTitle } from "../components/Shared";
 
-function isInCurrentUTCMonth(dateValue) {
-  const d = new Date(dateValue);
-  if (Number.isNaN(d.getTime())) return false;
-  const now = new Date();
-  return (
-    d.getUTCFullYear() === now.getUTCFullYear() &&
-    d.getUTCMonth() === now.getUTCMonth()
-  );
+export default function Expenses() {
+  const { expenses, categories } = useLedger();
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(25);
+  const category = params.get("category") || "";
+  const month = params.get("month") || "";
+  const remaining = params.has("remaining")
+    ? new Set(breakdown(inMonth(expenses, month)).slice(5).map((group) => group.name.toLowerCase()))
+    : null;
+  const months = [...new Set([today().slice(0, 7), ...expenses.map((e) => e.date.slice(0, 7))])].sort().reverse();
+  const names = [...new Set([...categories.map((c) => c.name), ...expenses.map((e) => e.category)])].sort();
+  const query = search.trim().toLowerCase();
+  const rows = expenses.filter((e) => (!category || e.category.toLowerCase() === category.toLowerCase())
+    && (!remaining || remaining.has(e.category.toLowerCase()))
+    && e.date.startsWith(month) && (e.description + " " + e.category).toLowerCase().includes(query));
+
+  function filter(key, value) {
+    setLimit(25);
+    const next = new URLSearchParams(params);
+    next.delete("remaining");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+
+  return <>
+    <PageTitle>Expenses</PageTitle>
+    <section className="panel history">
+      <div className="filters">
+        <label className="search"><LuSearch /><input aria-label="Search expenses" type="search"
+          value={search} onChange={(e) => { setSearch(e.target.value); setLimit(25); }} placeholder="Search expenses" /></label>
+        <select aria-label="Category filter" value={remaining ? "_remaining" : category} onChange={(e) => filter("category", e.target.value)}>
+          {remaining && <option value="_remaining">Remaining categories</option>}
+          <option value="">All categories</option>
+          {names.map((name) => <option key={name}>{name}</option>)}
+        </select>
+        <select aria-label="Month filter" value={month} onChange={(e) => filter("month", e.target.value)}>
+          <option value="">All months</option>
+          {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+        </select>
+      </div>
+      <div className="row spread results" aria-live="polite">
+        <span>{rows.length} {rows.length === 1 ? "expense" : "expenses"}</span>
+        <b>Total {money(sum(rows))}</b>
+      </div>
+      {rows.length ? <>
+        <ExpenseTable rows={rows.slice(0, limit)} />
+        {limit < rows.length && <button className="btn more" onClick={() => setLimit(limit + 25)}>Show more expenses</button>}
+      </> : <div className="empty"><LuReceiptText /><h2>{expenses.length ? "No matching expenses" : "No expenses yet"}</h2>
+        {expenses.length > 0 && <button className="btn" onClick={() => { setSearch(""); setParams({}); }}>Clear filters</button>}
+      </div>}
+    </section>
+  </>;
 }
-
-const Expenses = () => {
-  const dispatch = useDispatch();
-
-  useFetchExpenses();
-  const { expenses, loading, error } = useSelector((state) => state.expenses);
-
-  const handleDelete = async (expense) => {
-    if (!window.confirm(`Delete "${expense.category}" expense of ₹${expense.amount}?`)) return;
-    try {
-      await api.delete(`/expenses/${expense.id}`);
-
-      if (isInCurrentUTCMonth(expense.date)) {
-        dispatch(
-          updateCategorySpent({
-            categoryName: expense.category,
-            amount: -Number(expense.amount),
-          })
-        );
-      }
-
-      dispatch(removeExpense(expense.id));
-      toast.success("Expense deleted.");
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, "Failed to delete expense."));
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
-          <p className="text-sm text-gray-400 tracking-widest uppercase">Loading…</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-950">
-        <p className="text-red-400 text-sm">{error}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-950 p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-white">All Expenses</h1>
-          <p className="text-gray-400 text-sm mt-1">
-            {expenses.length} {expenses.length === 1 ? "entry" : "entries"} found
-          </p>
-        </div>
-        <Link
-          to="/expense/add"
-          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-lg transition"
-        >
-          + Add New
-        </Link>
-      </div>
-
-      {expenses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center mt-20 gap-3 text-center">
-          <p className="text-gray-400 text-lg">No expenses yet.</p>
-          <Link
-            to="/expense/add"
-            className="text-indigo-400 hover:text-indigo-300 text-sm font-medium transition"
-          >
-            Add your first expense →
-          </Link>
-        </div>
-      ) : (
-        <ExpenseTable data={expenses} onDelete={handleDelete} />
-      )}
-    </div>
-  );
-};
-
-export default Expenses;

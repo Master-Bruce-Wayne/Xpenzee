@@ -23,4 +23,4 @@ Closes #(issue-number)
 - [ ] `npm run build` succeeds
 - [ ] No `.env` files, API keys, or secrets are included in this PR
 - [ ] Any new backend route scopes database queries to `req.user._id`
-- [ ] Tested locally against MongoDB (with and/or without `GEMINI_API_KEY`)
+- [ ] Tested locally against MongoDB and checked the personal Gemini key requirement if applicable

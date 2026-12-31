@@ -1,23 +1,22 @@
 import "dotenv/config";
 import app from "./app.js";
 import { connectDB } from "./config/db.js";
-import { isGeminiConfigured } from "./services/geminiService.js";
 
 const PORT = Number(process.env.PORT) || 5000;
 
 async function start() {
+  if (process.env.LOCAL_MONGO_DIR) {
+    const { startLocalMongo } = await import("./config/localMongo.js");
+    await startLocalMongo(process.env.LOCAL_MONGO_DIR);
+  }
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET is missing in server/.env");
   }
 
   await connectDB();
 
-  if (!isGeminiConfigured()) {
-    console.warn("GEMINI_API_KEY is not set — AI endpoints will run in disabled mode (503).");
-  }
-
-  app.listen(PORT, () => {
-    console.log(`Xpenzee server running on http://localhost:${PORT}`);
+  app.listen(PORT, process.env.HOST, () => {
+    console.log(`Xpenzee server running on http://${process.env.HOST || "localhost"}:${PORT}`);
   });
 }
 

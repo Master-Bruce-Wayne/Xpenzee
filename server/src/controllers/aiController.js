@@ -1,13 +1,12 @@
 import { Category } from "../models/Category.js";
 import { Expense } from "../models/Expense.js";
 import {
-  isGeminiConfigured,
   parseExpenseWithAI,
   generateMonthlySummaryWithAI,
 } from "../services/geminiService.js";
 
 export function getAIStatus(_req, res) {
-  return res.json({ enabled: isGeminiConfigured() });
+  return res.json({ requiresUserKey: true });
 }
 
 export async function parseExpense(req, res, next) {
@@ -23,7 +22,7 @@ export async function parseExpense(req, res, next) {
     const userCategories = await Category.find({ user: req.user._id }).select("name");
     const existingCategories = userCategories.map((c) => c.name);
 
-    const parsed = await parseExpenseWithAI(text.trim(), existingCategories);
+    const parsed = await parseExpenseWithAI(req.get("X-Gemini-API-Key"), text.trim(), existingCategories);
     return res.json({ parsed });
   } catch (err) {
     next(err);
@@ -32,7 +31,11 @@ export async function parseExpense(req, res, next) {
 
 export async function getMonthlySummary(req, res, next) {
   try {
-    const now = new Date();
+    const { month: selected } = req.body || {};
+    if (selected !== undefined && (typeof selected !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(selected))) {
+      return res.status(400).json({ message: "Select a valid month." });
+    }
+    const now = selected ? new Date(selected + "-01T00:00:00Z") : new Date();
     const year = now.getUTCFullYear();
     const month = now.getUTCMonth();
 
@@ -44,11 +47,11 @@ export async function getMonthlySummary(req, res, next) {
       Expense.find({
         user: req.user._id,
         date: { $gte: startOfThisMonth, $lt: startOfNextMonth },
-      }).sort({ date: -1 }),
+      }).select("amount category").lean(),
       Expense.find({
         user: req.user._id,
         date: { $gte: startOfLastMonth, $lt: startOfThisMonth },
-      }),
+      }).select("amount").lean(),
     ]);
 
     if (thisMonthExpenses.length === 0 && lastMonthExpenses.length === 0) {
@@ -72,19 +75,14 @@ export async function getMonthlySummary(req, res, next) {
     const categorySpend = thisMonthExpenses.reduce((acc, exp) => {
       acc[exp.category] = (acc[exp.category] || 0) + Number(exp.amount);
       return acc;
-    }, {});
+    }, Object.create(null));
 
-    const summary = await generateMonthlySummaryWithAI({
+    const summary = await generateMonthlySummaryWithAI(req.get("X-Gemini-API-Key"), {
+      month: now.toISOString().slice(0, 7),
       thisMonthTotal,
       lastMonthTotal,
       momChangeText,
       categorySpend,
-      transactions: thisMonthExpenses.slice(0, 10).map((e) => ({
-        category: e.category,
-        description: e.description,
-        amount: e.amount,
-        date: e.date.toISOString().split("T")[0],
-      })),
     });
 
     return res.json({ summary });

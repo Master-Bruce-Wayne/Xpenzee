@@ -1,11 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-// USER -> {fullName, email, uid, profileImage }
 const userSlice = createSlice({
     name: "user",
     initialState: {
         user: null,
-        authLoading: true, // true until onAuthStateChanged resolves
+        authLoading: true,
     },
     reducers: {
         setUser: (state, action) => {

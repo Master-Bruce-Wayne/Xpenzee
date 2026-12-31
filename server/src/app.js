@@ -8,7 +8,7 @@ import authRoutes from "./routes/authRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
-import { isGeminiConfigured } from "./services/geminiService.js";
+import mongoose from "mongoose";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 const app = express();
@@ -40,12 +40,17 @@ if (process.env.NODE_ENV !== "test") {
 
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 // Health check
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
-    aiEnabled: isGeminiConfigured(),
+    database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+    aiMode: "user-key",
   });
 });
 

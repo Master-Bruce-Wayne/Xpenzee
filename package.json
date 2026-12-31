@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Xpenzee — Full-stack MERN expense tracker with optional Gemini AI expense parsing and monthly insights",
   "scripts": {
+    "dev": "npm --prefix frontend run dev:full",
     "install:all": "npm --prefix server install && npm --prefix frontend install",
     "dev:server": "npm --prefix server run dev",
     "dev:frontend": "npm --prefix frontend run dev",
