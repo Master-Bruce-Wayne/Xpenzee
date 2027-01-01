@@ -37,6 +37,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Verify totals and chart data
+        run: node --test tests/finance.test.js
+
       - name: Build production bundle
         run: npm run build
 
@@ -60,8 +63,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify Gemini key isolation without calling Google
-        run: node --test tests/gemini.test.js
+      - name: Verify category validation and Gemini key isolation
+        run: node --test tests/category.test.js tests/gemini.test.js
 
       - name: Verify API routes load and protect private endpoints
         run: |

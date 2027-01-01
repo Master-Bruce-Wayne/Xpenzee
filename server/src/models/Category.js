@@ -43,12 +43,11 @@ const categorySchema = new mongoose.Schema(
 // Prevent duplicate category names per user (case-insensitive)
 categorySchema.index({ user: 1, nameLower: 1 }, { unique: true });
 
-categorySchema.pre("validate", function (next) {
+categorySchema.pre("validate", function () {
   if (this.name) {
     this.name = this.name.trim();
     this.nameLower = this.name.toLowerCase();
   }
-  next();
 });
 
 export const Category = mongoose.model("Category", categorySchema);

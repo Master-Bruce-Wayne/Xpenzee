@@ -97,7 +97,7 @@ Xpenzee/
 
 ## Local setup
 
-Use **Node.js 20 or newer**, npm and Git. For persistent accounts, choose a MongoDB instance in step 2. Gemini is optional.
+Use **Node.js 20.19.0 or newer**, npm and Git. For persistent accounts, choose a MongoDB instance in step 2. Gemini is optional.
 
 ### 1. Clone and install
 
@@ -185,10 +185,10 @@ Xpenzee keeps the key in tab memory and sends it through the API only for an exp
 ```bash
 npm run lint
 npm run build
-node --test frontend/tests/finance.test.js server/tests/gemini.test.js
+node --test frontend/tests/finance.test.js server/tests/category.test.js server/tests/gemini.test.js
 ```
 
-The tests cover INR totals, calendar grouping and key isolation. The Gemini tests simulate provider responses and require no real credentials.
+The tests cover INR totals, calendar grouping, category normalization and key isolation. The Gemini tests simulate provider responses and require no real credentials.
 
 ### Troubleshooting
 
