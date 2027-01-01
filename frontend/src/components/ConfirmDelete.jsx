@@ -10,6 +10,7 @@ export default function ConfirmDelete({ entry, close }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const category = Boolean(entry.name);
+
   async function confirm() {
     setBusy(true);
     try {
@@ -21,13 +22,30 @@ export default function ConfirmDelete({ entry, close }) {
       setBusy(false);
     }
   }
-  return <Dialog title={category ? "Delete category?" : "Delete expense?"} close={close} busy={busy}>
-    <p>{category ? "Remove “" + entry.name + "” and its budget? Existing expenses will keep this label."
-      : "Remove “" + (entry.description || entry.category) + "” for " + money(entry.amount) + "? This can’t be undone."}</p>
-    {error && <p role="alert">{error}</p>}
-    <div className="actions">
-      <button className="btn" disabled={busy} onClick={close}>Cancel</button>
-      <button className="btn danger" disabled={busy} onClick={confirm}>{busy ? "Deleting…" : "Delete"}</button>
-    </div>
-  </Dialog>;
+
+  return (
+    <Dialog
+      title={category ? "Delete category?" : "Delete expense?"}
+      close={close}
+      busy={busy}
+      dismissOnBackdrop
+    >
+      <p>
+        {category
+          ? "Remove “" + entry.name + "” and its budget? Existing expenses will keep this label."
+          : "Remove “" + (entry.description || entry.category) + "” for " + money(entry.amount) + "? This can’t be undone."}
+      </p>
+
+      {error && <p role="alert">{error}</p>}
+
+      <div className="actions">
+        <button className="btn" disabled={busy} onClick={close}>
+          Cancel
+        </button>
+        <button className="btn danger" disabled={busy} onClick={confirm}>
+          {busy ? "Deleting…" : "Delete"}
+        </button>
+      </div>
+    </Dialog>
+  );
 }

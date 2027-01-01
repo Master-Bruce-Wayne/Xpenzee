@@ -52,22 +52,53 @@ export function PageTitle({ children, month, onMonth, action }) {
   </div>;
 }
 
-export function Dialog({ title, close, children, busy }) {
+export function Dialog({
+  title,
+  close,
+  children,
+  busy,
+  dismissOnBackdrop = false
+}) {
   const dialog = useRef(null);
   const titleId = useId();
+
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
     return () => el.close();
   }, []);
-  return <dialog ref={dialog} aria-labelledby={titleId} onCancel={(e) => {
-    e.preventDefault();
-    if (!busy) close();
-  }}>
-    <div className="row spread">
-      <h2 id={titleId}>{title}</h2>
-      <button className="icon" disabled={busy} aria-label="Close" onClick={close}><LuX /></button>
-    </div>
-    {children}
-  </dialog>;
+
+  function handleBackdropClick(e) {
+    if (!dismissOnBackdrop || busy || e.target !== e.currentTarget) return;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+
+    const outside =
+      e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom;
+
+    if (outside) close();
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onClick={handleBackdropClick}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <div className="row spread">
+        <h2 id={titleId}>{title}</h2>
+        <button className="icon" disabled={busy} aria-label="Close" onClick={close}>
+          <LuX />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
 }
