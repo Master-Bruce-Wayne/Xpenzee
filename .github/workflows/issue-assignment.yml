@@ -1,0 +1,39 @@
+name: Issue assignment
+
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [unassigned]
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  assign:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'issue_comment' ||
+        (!github.event.issue.pull_request && github.event.issue.state == 'open' &&
+         github.event.comment.user.type == 'User' && contains(github.event.comment.body, '/assign')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A sweep and an incoming comment must never assign the same slot.
+    concurrency:
+      group: issue-assignment
+      queue: max
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const run = require('./.github/scripts/issue-assignment.cjs')
+            await run({ github, context, core })
