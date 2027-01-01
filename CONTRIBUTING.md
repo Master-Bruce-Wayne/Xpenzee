@@ -20,6 +20,17 @@ git remote add upstream https://github.com/Master-Bruce-Wayne/Xpenzee.git
 Follow the [README setup instructions](README.md#local-setup) from the dependency installation step. Use a personal database and the generated local JWT secret. If you test Gemini, enter your own key in the app. A shared provider key is never required.
 
 ---
+
+## Claiming an issue
+
+Post a new comment containing only `/assign` on an open, unlocked issue. If the issue is free, the bot assigns it to you and posts your deadline. Otherwise, it gives you a place in the queue in comment order. Repeat requests don't change your position or reset your timer. Delete your request to leave the queue while you're waiting.
+
+You have **72 hours from assignment** to open a pull request against `main`. Include `Closes #123` in the PR description, replacing `123` with the issue number. Check that the PR appears under **Development** on the issue. Your own open draft PR counts. Another contributor's PR or a plain mention of the issue doesn't count.
+
+The bot checks about every 15 minutes. After the deadline, it releases the issue if you have no open linked PR, including if you later close or unlink your PR. The next person in line gets a fresh 72 hours. If nobody is waiting, the issue becomes available again.
+
+Maintainers can remove an assignee to advance the queue early. Manual assignments have no timer. Reopening a closed issue clears the old queue.
+
 ## Contribution Workflow
 
 1. **Find or open an issue** first for non-trivial changes so we can align on the approach. Look for issues labeled `good first issue` or `help wanted` to get started quickly.

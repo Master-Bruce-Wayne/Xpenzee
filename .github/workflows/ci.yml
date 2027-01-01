@@ -14,6 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  issue-assignment:
+    name: Issue assignment tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: node --test tests/issue-assignment.test.cjs
+
   frontend:
     name: Frontend Lint & Build
     runs-on: ubuntu-latest
