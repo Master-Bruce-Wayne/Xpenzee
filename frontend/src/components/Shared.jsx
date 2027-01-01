@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuCalendarDays, LuChevronLeft, LuChevronRight, LuPlus, LuX, LuMoon, LuSun } from "react-icons/lu";
-import { monthLabel, shiftMonth, today } from "../finance";
+import { monthLabel, monthQuery, shiftMonth } from "../finance";
 
 export function Brand() {
   return <Link className="brand" to="/"><img src="/xpenzee.svg" width="36" height="36" alt="" />Xpenzee</Link>;
@@ -45,11 +45,10 @@ export function MonthPicker({ month, onChange }) {
 }
 
 export function PageTitle({ children, month, onMonth, action }) {
-  const date = month && month !== today().slice(0, 7) ? "?month=" + month : "";
   return <div className="page-title">
     <h1>{children}</h1>
-    {month && <MonthPicker month={month} onChange={onMonth} />}
-    {action || <Link className="btn primary" to={"/expense/add" + date}><LuPlus />Add expense</Link>}
+    {month && onMonth && <MonthPicker month={month} onChange={onMonth} />}
+    {action || <Link className="btn primary" to={"/expense/add" + monthQuery(month)}><LuPlus />Add expense</Link>}
   </div>;
 }
 

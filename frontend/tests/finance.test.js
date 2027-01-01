@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sum, breakdown, inMonth, shiftMonth, trend, money } from "../src/finance.js";
+import { sum, breakdown, inMonth, shiftMonth, trend, money, monthQuery, newExpenseDate } from "../src/finance.js";
 
 const rows = [
   { date: "2024-02-29T00:00:00.000Z", category: "Food", amount: 2.1 },
@@ -15,6 +15,21 @@ test("calendar months use UTC dates and cross year boundaries", () => {
   assert.equal(february.length, 4);
   assert.equal(shiftMonth("2025-01", -1), "2024-12");
   assert.equal(shiftMonth("2024-12", 1), "2025-01");
+});
+
+test("a selected month survives navigation even when the expense defaults to today", () => {
+  const current = "2027-01-16";
+  assert.equal(monthQuery("2026-12"), "?month=2026-12");
+  assert.equal(newExpenseDate("2026-12", current), "2026-12-01");
+  assert.equal(monthQuery("2027-01"), "?month=2027-01");
+  assert.equal(newExpenseDate("2027-01", current), current);
+});
+
+test("all months and invalid month parameters use today without adding a filter", () => {
+  for (const value of [null, "", "0000-01", "2026-00", "2026-13", "2026-12&remaining=1"]) {
+    assert.equal(monthQuery(value), "");
+    assert.equal(newExpenseDate(value, "2027-01-16"), "2027-01-16");
+  }
 });
 
 test("totals keep paise and group category names case-insensitively", () => {
