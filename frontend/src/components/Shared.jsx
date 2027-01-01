@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuCalendarDays, LuChevronLeft, LuChevronRight, LuPlus, LuX, LuMoon, LuSun } from "react-icons/lu";
 import { monthLabel, shiftMonth, today } from "../finance";
@@ -55,17 +55,18 @@ export function PageTitle({ children, month, onMonth, action }) {
 
 export function Dialog({ title, close, children, busy }) {
   const dialog = useRef(null);
+  const titleId = useId();
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
     return () => el.close();
   }, []);
-  return <dialog ref={dialog} aria-labelledby="dialog-title" onCancel={(e) => {
+  return <dialog ref={dialog} aria-labelledby={titleId} onCancel={(e) => {
     e.preventDefault();
     if (!busy) close();
   }}>
     <div className="row spread">
-      <h2 id="dialog-title">{title}</h2>
+      <h2 id={titleId}>{title}</h2>
       <button className="icon" disabled={busy} aria-label="Close" onClick={close}><LuX /></button>
     </div>
     {children}
