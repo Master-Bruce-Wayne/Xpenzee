@@ -63,8 +63,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify category validation and Gemini key isolation
-        run: node --test tests/category.test.js tests/gemini.test.js
+      - name: Verify categories, expense dates and Gemini key isolation
+        run: node --test tests/category.test.js tests/expense.test.js tests/gemini.test.js
 
       - name: Verify API routes load and protect private endpoints
         run: node --test tests/smoke.test.js
