@@ -185,10 +185,10 @@ Xpenzee keeps the key in tab memory and sends it through the API only for an exp
 ```bash
 npm run lint
 npm run build
-node --test frontend/tests/finance.test.js server/tests/category.test.js server/tests/gemini.test.js
+npm test
 ```
 
-The tests cover INR totals, calendar grouping, category normalization and key isolation. The Gemini tests simulate provider responses and require no real credentials.
+From the repository root, `npm test` discovers `*.test.js` files in `frontend/tests/` and `server/tests/`. The suites cover INR totals, calendar grouping, category normalization and key isolation. They simulate Gemini responses and run without MongoDB, a running API or a Gemini key.
 
 ### Troubleshooting
 
@@ -212,6 +212,7 @@ The tests cover INR totals, calendar grouping, category normalization and key is
 | `npm run dev:server` | Start Express API with `node --watch` |
 | `npm run dev:frontend` | Start Vite dev server on port `5173` |
 | `npm run lint` | Run ESLint on `frontend/` |
+| `npm test` | Run the frontend and server tests |
 | `npm run build` | Build production bundle in `frontend/dist/` |
 | `npm start` | Start the Express API only, using the configured environment |
 
@@ -261,7 +262,7 @@ Contributions are always welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for s
 
 1. Fork the repository
 2. Create a branch (`git checkout -b feat/your-feature`)
-3. Verify `npm run lint` and `npm run build` pass
+3. Verify `npm run lint`, `npm test` and `npm run build` pass
 4. Open a Pull Request against `main`
 
 ---

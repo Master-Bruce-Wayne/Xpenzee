@@ -33,7 +33,7 @@ export default function Expenses() {
   }
 
   return <>
-    <PageTitle>Expenses</PageTitle>
+    <PageTitle month={month}>Expenses</PageTitle>
     <section className="panel history">
       <div className="filters">
         <label className="search"><LuSearch /><input aria-label="Search expenses" type="search"

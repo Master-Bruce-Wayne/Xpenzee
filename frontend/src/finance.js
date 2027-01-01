@@ -12,6 +12,16 @@ export function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+const validMonth = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
+
+export function monthQuery(month) {
+  return validMonth.test(month) ? "?month=" + month : "";
+}
+
+export function newExpenseDate(month, current = today()) {
+  return validMonth.test(month) && !current.startsWith(month) ? month + "-01" : current;
+}
+
 export function shiftMonth(month, offset) {
   const date = new Date(month + "-01T00:00:00Z");
   date.setUTCMonth(date.getUTCMonth() + offset);

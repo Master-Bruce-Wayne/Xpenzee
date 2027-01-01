@@ -4,7 +4,7 @@ import { LuPlus, LuSparkles } from "react-icons/lu";
 import { toast } from "react-toastify";
 import { getApiErrorMessage } from "../api/client";
 import { useGemini } from "../api/gemini";
-import { today } from "../finance";
+import { newExpenseDate } from "../finance";
 import useLedger from "../hooks/useLedger";
 import CategoryForm from "./CategoryForm";
 
@@ -12,10 +12,7 @@ export default function ExpenseForm({ entry, close, onBusy, onSaved }) {
   const { categories, save } = useLedger();
   const { connected, request } = useGemini();
   const [params] = useSearchParams();
-  const month = params.get("month");
-  const initialDate = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && !today().startsWith(month)
-    ? month + "-01" : today();
-  const [date, setDate] = useState(entry?.date.slice(0, 10) || initialDate);
+  const [date, setDate] = useState(() => entry?.date.slice(0, 10) || newExpenseDate(params.get("month")));
   const [category, setCategory] = useState(entry?.category || "");
   const [description, setDescription] = useState(entry?.description || "");
   const [amount, setAmount] = useState(entry?.amount ?? "");

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LuCalendarDays, LuChevronLeft, LuChevronRight, LuPlus, LuX, LuMoon, LuSun } from "react-icons/lu";
-import { monthLabel, shiftMonth, today } from "../finance";
+import { monthLabel, monthQuery, shiftMonth } from "../finance";
 
 export function Brand() {
   return <Link className="brand" to="/"><img src="/xpenzee.svg" width="36" height="36" alt="" />Xpenzee</Link>;
@@ -45,11 +45,10 @@ export function MonthPicker({ month, onChange }) {
 }
 
 export function PageTitle({ children, month, onMonth, action }) {
-  const date = month && month !== today().slice(0, 7) ? "?month=" + month : "";
   return <div className="page-title">
     <h1>{children}</h1>
-    {month && <MonthPicker month={month} onChange={onMonth} />}
-    {action || <Link className="btn primary" to={"/expense/add" + date}><LuPlus />Add expense</Link>}
+    {month && onMonth && <MonthPicker month={month} onChange={onMonth} />}
+    {action || <Link className="btn primary" to={"/expense/add" + monthQuery(month)}><LuPlus />Add expense</Link>}
   </div>;
 }
 
@@ -61,6 +60,7 @@ export function Dialog({
   dismissOnBackdrop = false
 }) {
   const dialog = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     const el = dialog.current;
@@ -69,7 +69,7 @@ export function Dialog({
   }, []);
 
   function handleBackdropClick(e) {
-    if (!dismissOnBackdrop || busy) return;
+    if (!dismissOnBackdrop || busy || e.target !== e.currentTarget) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
 
@@ -85,7 +85,7 @@ export function Dialog({
   return (
     <dialog
       ref={dialog}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       onClick={handleBackdropClick}
       onCancel={(e) => {
         e.preventDefault();
@@ -93,7 +93,7 @@ export function Dialog({
       }}
     >
       <div className="row spread">
-        <h2 id="dialog-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button className="icon" disabled={busy} aria-label="Close" onClick={close}>
           <LuX />
         </button>

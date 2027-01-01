@@ -37,9 +37,12 @@ Follow the [README setup instructions](README.md#local-setup) from the dependenc
 4. **Verify before committing:**
    ```bash
    npm run lint
+   npm test
    npm run build
    git status
    ```
+   Run these commands from the repository root. Put new `*.test.js` files in `frontend/tests/` or `server/tests/` so Node discovers them automatically. The tests run without MongoDB, a running API or a Gemini key.
+
    Ensure no `.env` files or unrelated artifacts are staged.
 5. **Commit using clear messages** (Conventional Commits style preferred):
    - `feat: add expense editing modal`
