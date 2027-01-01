@@ -3,9 +3,17 @@ import { Expense } from "../models/Expense.js";
 
 function parseExpenseDate(dateInput) {
   if (!dateInput) return null;
-  if (typeof dateInput === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
-    const [y, m, d] = dateInput.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, d));
+  if (typeof dateInput === "string") {
+    const value = dateInput.trim();
+    const day = value.match(/^\d{4}-\d{2}-\d{2}(?=$|[T ])/i)?.[0];
+    if (day) {
+      // Check the calendar day before a timestamp's offset can move it to another day.
+      const midnight = new Date(day);
+      if (Number.isNaN(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== day) {
+        return null;
+      }
+      if (value === day) return midnight;
+    }
   }
   const parsed = new Date(dateInput);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
@@ -66,6 +74,11 @@ export async function updateExpense(req, res, next) {
       return res.status(404).json({ message: "Expense not found." });
     }
 
+    const parsedDate = req.body.date === undefined ? undefined : parseExpenseDate(req.body.date);
+    if (parsedDate === null) {
+      return res.status(400).json({ message: "A valid date is required." });
+    }
+
     if (req.body.category !== undefined) {
       const cat = req.body.category.trim();
       if (!cat) {
@@ -86,13 +99,7 @@ export async function updateExpense(req, res, next) {
       expense.amount = numericAmount;
     }
 
-    if (req.body.date !== undefined) {
-      const parsedDate = parseExpenseDate(req.body.date);
-      if (!parsedDate) {
-        return res.status(400).json({ message: "A valid date is required." });
-      }
-      expense.date = parsedDate;
-    }
+    if (parsedDate !== undefined) expense.date = parsedDate;
 
     await expense.save();
     return res.json({ expense: expense.toJSON() });
